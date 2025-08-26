@@ -1,0 +1,290 @@
+local RunService = game:GetService("RunService")
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
+
+local function makeDraggable(frame)
+	local dragging, dragInput, dragStart, startPos
+
+	frame.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 then
+			dragging = true
+			dragStart = input.Position
+			startPos = frame.Position
+
+			input.Changed:Connect(function()
+				if input.UserInputState == Enum.UserInputState.End then
+					dragging = false
+				end
+			end)
+		end
+	end)
+
+	frame.InputChanged:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseMovement then
+			dragInput = input
+		end
+	end)
+
+	UserInputService.InputChanged:Connect(function(input)
+		if input == dragInput and dragging then
+			local delta = input.Position - dragStart
+			frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+		end
+	end)
+end
+
+local function createFailureBox()
+	local screenGui = Instance.new("ScreenGui")
+	screenGui.Name = "AutoMiddleFail"
+	screenGui.ResetOnSpawn = false
+	screenGui.Parent = playerGui
+
+	local frame = Instance.new("Frame")
+	frame.Size = UDim2.new(0, 300, 0, 140)
+	frame.Position = UDim2.new(0.5, -150, 0.5, -70)
+	frame.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	frame.BackgroundTransparency = 0.3
+	frame.BorderSizePixel = 0
+	frame.Parent = screenGui
+
+	makeDraggable(frame)
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 8)
+	corner.Parent = frame
+
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.new(1, -20, 0, 60)
+	label.Position = UDim2.new(0, 10, 0, 10)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.SourceSansBold
+	label.TextSize = 20
+	label.TextColor3 = Color3.fromRGB(0, 0, 0)
+	label.TextWrapped = true
+	label.Text = "Auto Middle failed, please try again"
+	label.Parent = frame
+
+	local button = Instance.new("TextButton")
+	button.Size = UDim2.new(0, 100, 0, 35)
+	button.Position = UDim2.new(0.5, -50, 1, -50)
+	button.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+	button.Font = Enum.Font.SourceSansBold
+	button.TextSize = 18
+	button.TextColor3 = Color3.fromRGB(255, 255, 255)
+	button.Text = "OK"
+	button.Parent = frame
+
+	local btnCorner = Instance.new("UICorner")
+	btnCorner.CornerRadius = UDim.new(0, 6)
+	btnCorner.Parent = button
+
+	button.MouseButton1Click:Connect(function()
+		screenGui:Destroy()
+	end)
+end
+
+local function createSecondPrompt()
+	local screenGui = Instance.new("ScreenGui")
+	screenGui.Name = "AutoMiddlePrompt"
+	screenGui.ResetOnSpawn = false
+	screenGui.Parent = playerGui
+
+	local frame = Instance.new("Frame")
+	frame.Size = UDim2.new(0, 300, 0, 160)
+	frame.Position = UDim2.new(0.5, -150, 0.5, -80)
+	frame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+	frame.BorderSizePixel = 0
+	frame.Parent = screenGui
+
+	makeDraggable(frame)
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 8)
+	corner.Parent = frame
+
+	local title = Instance.new("TextLabel")
+	title.Size = UDim2.new(1, 0, 0, 30)
+	title.Position = UDim2.new(0, 0, 0, 10)
+	title.BackgroundTransparency = 1
+	title.Text = "Global Auto Middle"
+	title.Font = Enum.Font.SourceSansBold
+	title.TextSize = 22
+	title.TextColor3 = Color3.fromRGB(255, 255, 255)
+	title.Parent = frame
+
+	local t = 0
+	RunService.Heartbeat:Connect(function(delta)
+		t += delta * 2
+		local r = (math.sin(t) + 1) / 2
+		local g = (math.sin(t + 2 * math.pi / 3) + 1) / 2
+		local b = (math.sin(t + 4 * math.pi / 3) + 1) / 2
+		title.TextColor3 = Color3.new(r, g, b)
+	end)
+
+	local timerLabel = Instance.new("TextLabel")
+	timerLabel.Size = UDim2.new(1, 0, 0, 40)
+	timerLabel.Position = UDim2.new(0, 0, 0, 50)
+	timerLabel.BackgroundTransparency = 1
+	timerLabel.Font = Enum.Font.SourceSansBold
+	timerLabel.TextSize = 36
+	timerLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+	timerLabel.Text = "01:00"
+	timerLabel.TextStrokeTransparency = 0.7
+	timerLabel.Parent = frame
+
+	local injectingLabel = Instance.new("TextLabel")
+	injectingLabel.Size = UDim2.new(1, 0, 0, 30)
+	injectingLabel.Position = UDim2.new(0, 0, 0, 100)
+	injectingLabel.BackgroundTransparency = 1
+	injectingLabel.Font = Enum.Font.SourceSansBold
+	injectingLabel.TextSize = 18
+	injectingLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+	injectingLabel.Text = "injecting script."
+	injectingLabel.Parent = frame
+
+	local elapsed = 0
+	local totalTime = 60
+
+	local heartbeatConn
+	heartbeatConn = RunService.Heartbeat:Connect(function(delta)
+		elapsed += delta
+		local remaining = math.max(0, totalTime - elapsed)
+		local minutes = math.floor(remaining / 60)
+		local seconds = math.floor(remaining % 60)
+		timerLabel.Text = string.format("%02d:%02d", minutes, seconds)
+
+		local modDots = math.floor(elapsed * 2) % 3 + 1
+		injectingLabel.Text = "injecting script" .. string.rep(".", modDots)
+
+		if remaining <= 0 then
+			heartbeatConn:Disconnect()
+			injectingLabel.Text = ""
+			timerLabel.Visible = false
+
+			local function startShortCountdown()
+				local shortTimer = Instance.new("TextLabel")
+				shortTimer.Size = UDim2.new(1, 0, 0, 40)
+				shortTimer.Position = UDim2.new(0, 0, 0, 50)
+				shortTimer.BackgroundTransparency = 1
+				shortTimer.Font = Enum.Font.SourceSansBold
+				shortTimer.TextSize = 30
+				shortTimer.TextColor3 = Color3.fromRGB(255, 255, 255)
+				shortTimer.Text = "00:10"
+				shortTimer.Parent = frame
+
+				local shortElapsed = 0
+				local shortTotal = 10
+
+				local shortConn
+				shortConn = RunService.Heartbeat:Connect(function(dt)
+					shortElapsed += dt
+					local remain = math.max(0, shortTotal - shortElapsed)
+					local mins = math.floor(remain / 60)
+					local secs = math.floor(remain % 60)
+					shortTimer.Text = string.format("%02d:%02d", mins, secs)
+
+					if remain <= 0 then
+						shortConn:Disconnect()
+						shortTimer:Destroy()
+
+						enableButton.Visible = true
+						createFailureBox()
+					end
+				end)
+			end
+
+			local enableButton = Instance.new("TextButton")
+			enableButton.Size = UDim2.new(0, 180, 0, 40)
+			enableButton.Position = UDim2.new(0.5, -90, 1, -50)
+			enableButton.BackgroundColor3 = Color3.fromRGB(70, 130, 180)
+			enableButton.Font = Enum.Font.SourceSansBold
+			enableButton.TextSize = 20
+			enableButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+			enableButton.Text = "Enable Auto Middle"
+			enableButton.Parent = frame
+
+			local btnCorner = Instance.new("UICorner")
+			btnCorner.CornerRadius = UDim.new(0, 6)
+			btnCorner.Parent = enableButton
+
+			enableButton.MouseButton1Click:Connect(function()
+				enableButton.Visible = false
+				startShortCountdown()
+			end)
+		end
+	end)
+end
+
+local function createFirstPrompt()
+	local screenGui = Instance.new("ScreenGui")
+	screenGui.Name = "DeltaSettingsPrompt"
+	screenGui.ResetOnSpawn = false
+	screenGui.Parent = playerGui
+
+	local frame = Instance.new("Frame")
+	frame.Size = UDim2.new(0, 400, 0, 280)
+	frame.Position = UDim2.new(0.5, -200, 0.5, -140)
+	frame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+	frame.BorderSizePixel = 0
+	frame.Parent = screenGui
+
+	makeDraggable(frame)
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 8)
+	corner.Parent = frame
+
+	local headline = Instance.new("TextLabel")
+	headline.Size = UDim2.new(1, 0, 0, 30)
+	headline.Position = UDim2.new(0, 0, 0, 0)
+	headline.BackgroundTransparency = 1
+	headline.Text = "Global"
+	headline.Font = Enum.Font.SourceSansBold
+	headline.TextSize = 24
+	headline.TextStrokeTransparency = 0.8
+	headline.Parent = frame
+
+	local t = 0
+	RunService.Heartbeat:Connect(function(delta)
+		t += delta * 2
+		local r = (math.sin(t) + 1) / 2
+		local g = (math.sin(t + 2 * math.pi / 3) + 1) / 2
+		local b = (math.sin(t + 4 * math.pi / 3) + 1) / 2
+		headline.TextColor3 = Color3.new(r, g, b)
+	end)
+
+	local message = Instance.new("TextLabel")
+	message.Size = UDim2.new(1, -20, 1, -100)
+	message.Position = UDim2.new(0, 10, 0, 40)
+	message.BackgroundTransparency = 1
+	message.TextWrapped = true
+	message.TextXAlignment = Enum.TextXAlignment.Left
+	message.TextYAlignment = Enum.TextYAlignment.Top
+	message.Font = Enum.Font.SourceSansBold
+	message.TextSize = 18
+	message.TextColor3 = Color3.fromRGB(255, 255, 255)
+	message.Text = "To insure the script works properly\n\nTurn off all Delta settings:\n\n1. Disable Anti-AFK\n2. Disable Verify Teleport\n3. Disable Anti-Scam\n\nAfter disabling, press OK to continue."
+	message.Parent = frame
+
+	local okButton = Instance.new("TextButton")
+	okButton.Size = UDim2.new(0, 100, 0, 40)
+	okButton.Position = UDim2.new(0.5, -50, 1, -45)
+	okButton.BackgroundColor3 = Color3.fromRGB(70, 130, 180)
+	okButton.Font = Enum.Font.SourceSansBold
+	okButton.TextSize = 20
+	okButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+	okButton.Text = "OK"
+	okButton.Parent = frame
+
+	local btnCorner = Instance.new("UICorner")
+	btnCorner.CornerRadius = UDim.new(0, 6)
+	btnCorner.Parent = okButton
+
+	okButton.MouseButton1Click:Connect(function()
+		screenGui:Destroy()
+		createSecondPrompt()
+	end)
+end
+
+createFirstPrompt()
